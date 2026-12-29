@@ -7,15 +7,20 @@ import { isRunAddress } from "@intx/types";
 /**
  * Split an address-list header (`To:`, `Cc:`) into its individual addresses.
  * Commas inside a quoted display name or inside angle brackets are not
- * separators, so `"Doe, Jane" <j@x>, k@x` is two addresses, not three.
+ * separators, so `"Doe, Jane" <j@x>, k@x` is two addresses, not three. A
+ * backslash inside a quoted name escapes the next character, so `\"` does not
+ * end the name.
  */
 export function parseAddressList(header: string): string[] {
   const out: string[] = [];
   let current = "";
   let quoted = false;
   let angled = false;
+  let escaped = false;
   for (const ch of header) {
-    if (ch === '"') quoted = !quoted;
+    if (escaped) escaped = false;
+    else if (quoted && ch === "\\") escaped = true;
+    else if (ch === '"') quoted = !quoted;
     else if (!quoted && ch === "<") angled = true;
     else if (!quoted && ch === ">") angled = false;
     else if (ch === "," && !quoted && !angled) {

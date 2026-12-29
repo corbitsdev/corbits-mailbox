@@ -17,6 +17,38 @@ describe("parseAddressList", () => {
     ]);
   });
 
+  test("keeps the next recipient after an escaped quote in a display name", () => {
+    const addresses = parseAddressList(
+      String.raw`"5\" pipe" <usr_a@x.example>, usr_b@x.example`,
+    );
+    expect(addresses).toEqual([
+      String.raw`"5\" pipe" <usr_a@x.example>`,
+      "usr_b@x.example",
+    ]);
+    expect(
+      resolveMailboxRecipients(addresses, "x.example").map(
+        (recipient) => recipient.principalId,
+      ),
+    ).toEqual(["a", "b"]);
+  });
+
+  test("does not split on a comma between escaped quotes", () => {
+    expect(
+      parseAddressList(
+        String.raw`"Jane \"JJ, the boss\" Doe" <j@x.example>, k@x.example`,
+      ),
+    ).toEqual([
+      String.raw`"Jane \"JJ, the boss\" Doe" <j@x.example>`,
+      "k@x.example",
+    ]);
+  });
+
+  test("closes the display name after an escaped backslash", () => {
+    expect(
+      parseAddressList(String.raw`"back\\" <j@x.example>, k@x.example`),
+    ).toEqual([String.raw`"back\\" <j@x.example>`, "k@x.example"]);
+  });
+
   test("does not split on a comma inside angle brackets", () => {
     expect(parseAddressList("Ops <ops@x.example>, k@x.example")).toHaveLength(
       2,
